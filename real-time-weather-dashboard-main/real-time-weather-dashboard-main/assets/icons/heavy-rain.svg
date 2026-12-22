@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M16 32h32a11 11 0 0 0 1.6-21.88A15 15 0 0 0 17.5 8.2 12 12 0 0 0 16 32z" fill="url(#hrain-cloud)"/>
+  <g stroke="#0284C7" stroke-width="3" stroke-linecap="round">
+    <line x1="20" y1="39" x2="14" y2="51"/>
+    <line x1="28" y1="39" x2="22" y2="51"/>
+    <line x1="36" y1="39" x2="30" y2="51"/>
+    <line x1="44" y1="39" x2="38" y2="51"/>
+    <line x1="24" y1="53" x2="20" y2="60"/>
+    <line x1="38" y1="53" x2="34" y2="60"/>
+  </g>
+  <defs>
+    <linearGradient id="hrain-cloud" x1="20" y1="6" x2="45" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+</svg>

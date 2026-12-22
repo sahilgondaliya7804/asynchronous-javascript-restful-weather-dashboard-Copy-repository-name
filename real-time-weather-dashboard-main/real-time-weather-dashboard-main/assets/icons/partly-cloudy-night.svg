@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M32 14c0 6.63-5.37 12-12 12-1.74 0-3.39-.37-4.88-1.04C16.82 27.67 20.2 29 24 29c7.18 0 13-5.82 13-13 0-3.8-1.33-7.18-3.54-9.88A11.9 11.9 0 0 1 32 14z" fill="#93C5FD"/>
+  <path d="M22 50h26a10 10 0 0 0 1.5-19.89A14 14 0 0 0 23.3 27.1 11 11 0 0 0 22 50z" fill="url(#pcn-cloud)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.3))"/>
+  <defs>
+    <linearGradient id="pcn-cloud" x1="20" y1="22" x2="45" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WeatherNow — Real-Time Weather Dashboard with automatic city & country detection, live auto-sync telemetry, hourly curve, 7-day forecast, AQI, UV index, and daylight arc. Developed by Sahil Gondaliya.">
+  <meta name="author" content="Sahil Gondaliya">
+  <meta name="theme-color" content="#0b1930">
+  <title>WeatherNow • Real-Time Weather Dashboard | Sahil Gondaliya</title>
+
+  <!-- Web App Manifest & Favicon -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-weather-theme="clear-day">
+  <!-- Ambient Atmospheric Layer -->
+  <div class="atmosphere-layer" aria-hidden="true">
+    <div class="ambient-glow ambient-glow-1"></div>
+    <div class="ambient-glow ambient-glow-2"></div>
+    <div class="ambient-glow ambient-glow-3"></div>
+    <canvas id="weather-fx-canvas" class="weather-fx-canvas"></canvas>
+    <div class="noise-overlay"></div>
+  </div>
+
+  <!-- Top Sync Progress Bar -->
+  <div id="sync-progress-bar" class="sync-progress-bar" aria-hidden="true"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Main Application Shell -->
+  <div class="app-layout">
+
+    <!-- Header Navigation Bar -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="brand-logo-wrap">
+          <img src="assets/icons/logo.svg" alt="WeatherNow Logo" class="brand-logo">
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-name">WeatherNow</h1>
+          <div id="sync-status-pill" class="brand-tagline" title="Real-time auto-sync active (every 5 minutes)">
+            <span id="sync-dot" class="live-dot" aria-hidden="true"></span>
+            <span id="sync-status-text">Live Telemetry</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Clock & Active Timezone -->
+      <div class="header-datetime" aria-label="Live Local Time and Date">
+        <div class="time-wrapper">
+          <span id="live-time" class="live-time">--:--:--</span>
+          <span id="live-tz" class="live-tz">LOCAL</span>
+        </div>
+        <span id="live-date" class="live-date">Synchronizing clock…</span>
+      </div>
+
+      <!-- Controls -->
+      <div class="header-actions">
+        <!-- Unit Switcher (°C / °F) -->
+        <div class="unit-toggle" role="radiogroup" aria-label="Temperature and speed unit selection">
+          <button type="button" id="unit-c-btn" class="unit-btn active" role="radio" aria-checked="true" data-unit="C" title="Metric (°C, km/h)">°C</button>
+          <button type="button" id="unit-f-btn" class="unit-btn" role="radio" aria-checked="false" data-unit="F" title="Imperial (°F, mph)">°F</button>
+        </div>
+
+        <!-- Auto-Locate Button -->
+        <button type="button" id="geo-btn" class="action-btn action-btn-accent" title="Auto-detect my exact city & country via GPS" aria-label="Detect my current location">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+            <circle cx="12" cy="12" r="7" stroke-opacity="0.45"/>
+          </svg>
+          <span class="btn-text">Locate Me</span>
+        </button>
+
+        <!-- Manual Refresh Button -->
+        <button type="button" id="refresh-btn" class="action-btn" title="Refresh live weather now" aria-label="Refresh weather data">
+          <svg class="btn-svg refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+          <span class="btn-text">Sync</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- Spotlight Search & Quick Location Bar -->
+      <section class="search-section" aria-label="City search and quick locations">
+        <form id="search-form" class="search-form" role="search" onsubmit="return false;">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              type="text"
+              id="city-input"
+              class="city-input"
+              placeholder="Search any city, state, or country worldwide…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Enter city name to search weather"
+              aria-autocomplete="list"
+              aria-controls="search-suggestions"
+            >
+            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+            <button type="button" id="clear-search-btn" class="clear-btn" aria-label="Clear search input" title="Clear search" hidden>
+              &times;
+            </button>
+            <button type="submit" id="search-btn" class="search-submit-btn">
+              <span>Search</span>
+            </button>
+
+            <!-- Autocomplete Dropdown -->
+            <ul id="search-suggestions" class="search-suggestions" role="listbox" aria-label="Matching cities" hidden></ul>
+          </div>
+        </form>
+
+        <!-- Compact Unified City Strip -->
+        <div class="location-strip">
+          <!-- Saved Favorites Bar (visible when user pins cities) -->
+          <div id="favorites-bar" class="chip-group" hidden>
+            <span class="strip-label">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              Pinned
+            </span>
+            <div id="favorites-chips-container" class="chip-list"></div>
+          </div>
+
+          <!-- Popular Quick Cities -->
+          <div class="chip-group" aria-label="Popular cities">
+            <span class="strip-label">Explore</span>
+            <div class="chip-list">
+              <button type="button" class="quick-chip" data-city="Mumbai">Mumbai</button>
+              <button type="button" class="quick-chip" data-city="Surat">Surat</button>
+              <button type="button" class="quick-chip" data-city="Ahmedabad">Ahmedabad</button>
+              <button type="button" class="quick-chip" data-city="Delhi">Delhi</button>
+              <button type="button" class="quick-chip" data-city="London">London</button>
+              <button type="button" class="quick-chip" data-city="New York">New York</button>
+              <button type="button" class="quick-chip" data-city="Tokyo">Tokyo</button>
+              <button type="button" class="quick-chip" data-city="Dubai">Dubai</button>
+            </div>
+          </div>
+
+          <!-- Recent Searches -->
+          <div id="recent-searches-bar" class="chip-group recent-group" hidden>
+            <span class="strip-label">Recent</span>
+            <div id="recent-chips-container" class="chip-list"></div>
+            <button type="button" id="clear-recent-btn" class="clear-recent-btn" title="Clear search history">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Initial Shimmer Skeleton Loader -->
+      <div id="loading-indicator" class="skeleton-dashboard" aria-live="polite" aria-label="Loading live weather data">
+        <div class="skeleton-top-grid">
+          <div class="skeleton-card skeleton-hero shimmer"></div>
+          <div class="skeleton-metrics">
+            <div class="skeleton-card skeleton-metric shimmer"></div>
+            <div class="skeleton-card skeleton-metric shimmer"></div>
+            <div class="skeleton-card skeleton-metric shimmer"></div>
+            <div class="skeleton-card skeleton-metric shimmer"></div>
+          </div>
+        </div>
+        <div class="skeleton-card skeleton-wide shimmer"></div>
+        <div class="skeleton-status-pill">
+          <div class="weather-spinner-sm"></div>
+          <span id="loading-text">Auto-locating your city &amp; country…</span>
+        </div>
+      </div>
+
+      <!-- Error State Card -->
+      <section id="error-card" class="error-card glass-panel" hidden aria-live="assertive">
+        <div class="error-icon-box" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <h2 id="error-title" class="error-title">Unable to Load Weather</h2>
+        <p id="error-message" class="error-message">We couldn't retrieve live weather data right now. Please check your connection or try another city.</p>
+        <div class="error-actions">
+          <button type="button" id="error-retry-btn" class="btn-primary">Try Again</button>
+          <button type="button" id="error-locate-btn" class="btn-secondary">Auto-Locate Me</button>
+        </div>
+      </section>
+
+      <!-- Main Weather Bento Dashboard -->
+      <div id="weather-dashboard" class="weather-dashboard" hidden>
+
+        <!-- Primary Top Bento Grid -->
+        <div class="dashboard-top-grid">
+
+          <!-- Hero Current Weather Card -->
+          <article class="hero-weather-card glass-panel" id="current-weather-card" aria-label="Current Weather">
+            <div class="hero-header">
+              <div class="location-badge">
+                <div class="location-pin-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                  </svg>
+                </div>
+                <div class="location-text-group">
+                  <div class="city-title-row">
+                    <h2 id="current-city-name" class="current-city-name">—</h2>
+                    <button type="button" id="favorite-btn" class="favorite-btn" title="Pin this city" aria-label="Pin city to favorites" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="country-row">
+                    <span id="current-country-name" class="current-country-name">Detecting location…</span>
+                    <span id="location-source-badge" class="source-badge" hidden>Auto-Located</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="day-night-badge" class="badge day-badge">
+                <span class="badge-dot"></span>
+                <span id="day-night-text">Daytime</span>
+              </div>
+            </div>
+
+            <div class="hero-body">
+              <div class="hero-visual">
+                <img id="current-weather-icon" src="assets/icons/clear-day.svg" alt="Weather condition" class="current-condition-icon">
+              </div>
+              <div class="hero-temp-group">
+                <div class="temp-display">
+                  <span id="current-temp" class="temp-number">--</span>
+                  <span id="current-temp-unit" class="temp-unit">°C</span>
+                </div>
+                <p id="current-condition" class="condition-description">—</p>
+                <div class="hero-meta-pills">
+                  <span class="meta-pill">Feels like <strong id="feels-like-temp">--°</strong></span>
+                  <span class="meta-pill">H: <strong id="hero-high-temp">--°</strong></span>
+                  <span class="meta-pill">L: <strong id="hero-low-temp">--°</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Smart Weather Insight Bar -->
+            <div class="weather-insight-bar">
+              <svg class="insight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+              </svg>
+              <span id="weather-insight-text">Analyzing real-time atmospheric conditions…</span>
+            </div>
+
+            <div class="hero-footer">
+              <div class="last-updated">
+                <span class="sync-mini-dot" aria-hidden="true"></span>
+                <span>Updated <strong id="last-updated-time">—</strong> · <span id="next-sync-text">Auto-sync 5m</span></span>
+              </div>
+              <div class="city-coordinates">
+                <span id="city-coords-text">--° N, --° E</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Bento Metrics Grid (6 sleek cards) -->
+          <aside class="bento-metrics-grid" aria-label="Atmospheric Metrics">
+
+            <!-- Humidity & Dew Point -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-title">Humidity</span>
+                <div class="metric-icon-wrap cyan-glow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value-row">
+                  <span id="metric-humidity" class="metric-value">--%</span>
+                  <span id="humidity-status" class="status-chip">—</span>
+                </div>
+                <div class="progress-bar-wrap" aria-hidden="true">
+                  <div id="humidity-bar" class="progress-bar-fill cyan-fill" style="width: 0%;"></div>
+                </div>
+                <span id="metric-dewpoint" class="metric-sub">Dew point: --°</span>
+              </div>
+            </div>
+
+            <!-- Wind & Interactive Compass -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-title">Wind</span>
+                <div class="metric-icon-wrap blue-glow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+                </div>
+              </div>
+              <div class="metric-body wind-body">
+                <div class="wind-stats">
+                  <span id="metric-wind-speed" class="metric-value">-- <small>km/h</small></span>
+                  <span id="metric-wind-dir" class="metric-sub">Direction: —</span>
+                  <span id="metric-wind-gust" class="metric-sub">Gusts: —</span>
+                </div>
+                <div class="compass-ring" aria-hidden="true">
+                  <span class="compass-label compass-n">N</span>
+                  <span class="compass-label compass-e">E</span>
+                  <span class="compass-label compass-s">S</span>
+                  <span class="compass-label compass-w">W</span>
+                  <svg id="compass-arrow" class="compass-needle" viewBox="0 0 40 40">
+                    <polygon points="20,6 24,20 20,17 16,20" fill="#38bdf8"/>
+                    <polygon points="20,34 24,20 20,23 16,20" fill="rgba(255,255,255,0.28)"/>
+                    <circle cx="20" cy="20" r="2.5" fill="#f8fafc"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Air Quality Index (AQI) -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-title">Air Quality</span>
+                <div class="metric-icon-wrap emerald-glow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value-row">
+                  <span id="metric-aqi" class="metric-value">--</span>
+                  <span id="aqi-status-badge" class="status-chip">—</span>
+                </div>
+                <div class="spectrum-bar-wrap" aria-hidden="true">
+                  <div class="spectrum-bar aqi-gradient">
+                    <span id="aqi-marker" class="spectrum-marker" style="left: 0%;"></span>
+                  </div>
+                </div>
+                <span id="metric-pm-summary" class="metric-sub">PM2.5: — · PM10: —</span>
+              </div>
+            </div>
+
+            <!-- UV Index -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-title">UV Index</span>
+                <div class="metric-icon-wrap sun-glow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                </div>
+              </div>
+              <div class="metric-body">
+                <div class="metric-value-row">
+                  <span id="metric-uv" class="metric-value">--</span>
+                  <span id="uv-status-badge" class="status-chip">—</span>
+                </div>
+                <div class="spectrum-bar-wrap" aria-hidden="true">
+                  <div class="spectrum-bar uv-gradient">
+                    <span id="uv-marker" class="spectrum-marker" style="left: 0%;"></span>
+                  </div>
+                </div>
+                <span id="metric-uv-tip" class="metric-sub">Daily max UV: —</span>
+              </div>
+            </div>
+
+            <!-- Daylight Sun Arc (Sunrise & Sunset) -->
+            <div class="metric-card glass-panel metric-span-full sun-arc-card">
+              <div class="metric-header">
+                <span class="metric-title">Daylight Cycle</span>
+                <span id="daylight-duration" class="metric-sub-pill">— daylight</span>
+              </div>
+              <div class="sun-arc-wrap">
+                <svg id="sun-arc-svg" class="sun-arc-svg" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="sunArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.9"/>
+                      <stop offset="50%" stop-color="#fde047" stop-opacity="1"/>
+                      <stop offset="100%" stop-color="#f97316" stop-opacity="0.9"/>
+                    </linearGradient>
+                    <linearGradient id="sunFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22"/>
+                      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- Horizon line -->
+                  <line x1="20" y1="80" x2="340" y2="80" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <!-- Background full arc -->
+                  <path d="M 32 80 A 148 64 0 0 1 328 80" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2.5" stroke-linecap="round"/>
+                  <!-- Elapsed daylight area & arc -->
+                  <path id="sun-arc-progress" d="M 32 80 A 148 64 0 0 1 32 80" fill="none" stroke="url(#sunArcGrad)" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Sun indicator dot -->
+                  <circle id="sun-glow-dot" cx="32" cy="80" r="10" fill="rgba(253,224,71,0.28)"/>
+                  <circle id="sun-position-dot" cx="32" cy="80" r="5" fill="#fde047" stroke="#ffffff" stroke-width="1.5"/>
+                </svg>
+                <div class="sun-arc-times">
+                  <div class="sun-time-block">
+                    <span class="sun-time-label">Sunrise</span>
+                    <strong id="metric-sunrise" class="sun-time-val">--:--</strong>
+                  </div>
+                  <div class="sun-time-block sun-time-center">
+                    <span id="sun-phase-label" class="sun-phase-label">—</span>
+                  </div>
+                  <div class="sun-time-block sun-time-right">
+                    <span class="sun-time-label">Sunset</span>
+                    <strong id="metric-sunset" class="sun-time-val">--:--</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </aside>
+        </div>
+
+        <!-- Secondary Atmospheric Strip (Pressure, Visibility, Precipitation, Cloud Cover) -->
+        <section class="secondary-metrics-strip" aria-label="Additional atmospheric conditions">
+          <div class="mini-metric glass-panel">
+            <span class="mini-metric-label">Precipitation</span>
+            <strong id="metric-precip" class="mini-metric-value">0.0 mm</strong>
+            <span id="precip-status-badge" class="mini-metric-sub">No Rain Expected</span>
+          </div>
+          <div class="mini-metric glass-panel">
+            <span class="mini-metric-label">Pressure</span>
+            <strong id="metric-pressure" class="mini-metric-value">-- hPa</strong>
+            <span id="pressure-status" class="mini-metric-sub">Atmospheric level</span>
+          </div>
+          <div class="mini-metric glass-panel">
+            <span class="mini-metric-label">Visibility</span>
+            <strong id="metric-visibility" class="mini-metric-value">-- km</strong>
+            <span id="visibility-status" class="mini-metric-sub">Horizon clarity</span>
+          </div>
+          <div class="mini-metric glass-panel">
+            <span class="mini-metric-label">Cloud Cover</span>
+            <strong id="metric-cloud" class="mini-metric-value">--%</strong>
+            <span id="cloud-status" class="mini-metric-sub">Sky density</span>
+          </div>
+        </section>
+
+        <!-- Hourly Forecast with Smooth SVG Temperature Curve -->
+        <section class="forecast-section glass-panel" id="hourly-forecast-section" aria-label="24-Hour Forecast">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <h3 class="section-title">Hourly Forecast</h3>
+              <span class="section-subtitle">Next 24 hours · live city timezone &amp; rain probability</span>
+            </div>
+            <div class="carousel-nav-buttons" aria-label="Hourly forecast navigation">
+              <button type="button" id="hourly-scroll-left" class="scroll-arrow-btn" aria-label="Scroll hourly forecast left" title="Scroll left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" id="hourly-scroll-right" class="scroll-arrow-btn" aria-label="Scroll hourly forecast right" title="Scroll right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- SVG Temperature Trend Curve -->
+          <div id="hourly-chart-wrap" class="hourly-chart-wrap" aria-hidden="true"></div>
+
+          <!-- Horizontal Cards Track -->
+          <div id="hourly-track" class="hourly-track" tabindex="0" role="region" aria-label="Hourly forecast cards"></div>
+        </section>
+
+        <!-- 7-Day Extended Forecast (Expandable Rows) -->
+        <section class="forecast-section glass-panel" id="daily-forecast-section" aria-label="7-Day Forecast">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <h3 class="section-title">7-Day Extended Forecast</h3>
+              <span class="section-subtitle">Click any day for UV, wind, precipitation &amp; twilight breakdown</span>
+            </div>
+          </div>
+
+          <div id="daily-track" class="daily-forecast-grid" role="list"></div>
+        </section>
+
+      </div> <!-- End #weather-dashboard -->
+
+    </main>
+
+    <!-- Ultra-Clean Industry-Ready Footer -->
+    <footer class="footer glass-panel">
+      <div class="footer-top-row">
+        <div class="footer-brand-block">
+          <div class="footer-brand">
+            <img src="assets/icons/logo.svg" alt="" class="footer-logo" aria-hidden="true">
+            <span class="footer-title">WeatherNow</span>
+          </div>
+          <p class="footer-desc">
+            Real-time meteorological analytics powered by automatic geolocation, live background sync, Open-Meteo Forecast &amp; Air Quality REST APIs.
+          </p>
+        </div>
+
+        <!-- Developer Attribution Card -->
+        <div class="developer-card" aria-label="Developer Credit">
+          <div class="dev-avatar" aria-hidden="true">SG</div>
+          <div class="dev-info">
+            <span class="dev-label">Designed &amp; Developed by</span>
+            <strong class="dev-name">Sahil Gondaliya</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom-row">
+        <div class="footer-tech">
+          <span class="tech-badge">Auto-Locate GPS + IP</span>
+          <span class="tech-badge">Real-Time Auto-Sync</span>
+          <span class="tech-badge">Open-Meteo API</span>
+          <span class="tech-badge">Air Quality &amp; UV</span>
+        </div>
+        <p class="copyright">
+          &copy; <span id="footer-year">2026</span> WeatherNow · Built by <strong>Sahil Gondaliya</strong> · Data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+        </p>
+      </div>
+    </footer>
+
+  </div> <!-- End .app-layout -->
+
+  <script src="script.js"></script>
+</body>
+</html>

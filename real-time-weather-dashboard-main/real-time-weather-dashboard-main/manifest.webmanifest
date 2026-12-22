@@ -1,0 +1,17 @@
+{
+  "name": "WeatherNow — Real-Time Weather Dashboard",
+  "short_name": "WeatherNow",
+  "description": "Ultra-modern real-time weather dashboard with auto-location, live forecasts, air quality, and UV telemetry. Developed by Sahil Gondaliya.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060d1f",
+  "theme_color": "#0b1930",
+  "icons": [
+    {
+      "src": "assets/icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M16 34h20a8 8 0 0 0 1.2-15.91A11 11 0 0 0 17.1 17.5 9 9 0 0 0 16 34z" fill="#64748B" opacity="0.7"/>
+  <path d="M20 48h28a11 11 0 0 0 1.6-21.88A15 15 0 0 0 21.5 23.2 12 12 0 0 0 20 48z" fill="url(#cloud-grad)" filter="drop-shadow(0 4px 8px rgba(0,0,0,0.25))"/>
+  <defs>
+    <linearGradient id="cloud-grad" x1="20" y1="22" x2="45" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+  </defs>
+</svg>

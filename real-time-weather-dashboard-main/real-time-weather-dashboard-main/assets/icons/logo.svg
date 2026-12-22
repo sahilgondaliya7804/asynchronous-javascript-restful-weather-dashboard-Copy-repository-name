@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="logo-grad" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <radialGradient id="logo-sun" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="70%" stop-color="#F59E0B"/>
+    </radialGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#logo-grad)"/>
+  <circle cx="19" cy="19" r="7" fill="url(#logo-sun)" filter="drop-shadow(0 0 4px rgba(245,158,11,0.5))"/>
+  <path d="M16 35h18a7 7 0 0 0 1.2-13.9A10 10 0 0 0 17 21.2 8 8 0 0 0 16 35z" fill="#FFFFFF" fill-opacity="0.95" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.2))"/>
+</svg>

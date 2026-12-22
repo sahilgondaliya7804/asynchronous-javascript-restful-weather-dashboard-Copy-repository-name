@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <g transform="translate(-4, -4)">
+    <circle cx="26" cy="24" r="10" fill="url(#pcd-sun)"/>
+    <g stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round">
+      <line x1="26" y1="6" x2="26" y2="10"/>
+      <line x1="12" y1="24" x2="16" y2="24"/>
+      <line x1="14" y1="12" x2="17" y2="15"/>
+      <line x1="38" y1="12" x2="35" y2="15"/>
+    </g>
+  </g>
+  <path d="M22 48h26a10 10 0 0 0 1.5-19.89A14 14 0 0 0 23.3 25.1 11 11 0 0 0 22 48z" fill="url(#pcd-cloud)" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.2))"/>
+  <defs>
+    <radialGradient id="pcd-sun" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="70%" stop-color="#F59E0B"/>
+    </radialGradient>
+    <linearGradient id="pcd-cloud" x1="20" y1="20" x2="45" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+</svg>
